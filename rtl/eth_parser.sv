@@ -14,9 +14,11 @@ module eth_parse (
 
 // define states for the state machine
 typedef enum logic[2:0] {
+    IDLE,
     READ_DST,
     READ_SRC,
     READ_TYPE,
+    READ_PAYLOAD,
     DONE
 } state_t;
 
@@ -26,7 +28,7 @@ int byte_count;
 // State machine parses the ethernet header
 always_ff @(posedge clk or posedge rst) begin
     if (rst) begin
-        state <= READ_DST;
+        state <= IDLE;
         byte_count <= 0;
         dest_mac <= 0;
         src_mac <= 0;
@@ -35,9 +37,15 @@ always_ff @(posedge clk or posedge rst) begin
     end else if (byte_valid) begin
         case (state)
 
+            IDLE: begin
+                header_valid <= 0;
+                dest_mac[47:40] <= byte_in;
+                byte_count <= 1;
+                state <= READ_DST;
+            end
+
             READ_DST: begin
                 case(byte_count)
-                    0: dest_mac[47:40] <= byte_in;
                     1: dest_mac[39:32] <= byte_in;
                     2: dest_mac[31:24] <= byte_in;
                     3: dest_mac[23:16] <= byte_in;
@@ -74,10 +82,15 @@ always_ff @(posedge clk or posedge rst) begin
                     1: eth_type[7:0]  <= byte_in;
                 endcase
                 byte_count++;
-                if (byte_count == 1) begin
-                    state <= DONE;
+                if (byte_count == 2) begin
+                    state <= READ_PAYLOAD;
                     header_valid <= 1;
+                    byte_count <= 0;
                 end
+            end
+
+            READ_PAYLOAD: begin
+                byte_count++;
             end
 
             DONE: begin

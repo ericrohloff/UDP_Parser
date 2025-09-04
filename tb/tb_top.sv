@@ -54,6 +54,31 @@ module top;
         end else begin
             $display("Header not valid");
         end
+
+        #10 rst = 1; #10 rst = 0;
+
+        fd = $fopen("tb/packets.hex", "r");
+        if (fd == 0) begin
+            $display ("Error opening file second time");
+            $finish;
+        end
+        while (!$feof(fd)) begin
+            r = $fscanf(fd, "%h\n", data);
+            @(posedge clk);
+            valid = 1;
+            @(posedge clk);
+            valid = 0;
+        end
+        $fclose(fd);
+
+        @(posedge clk);
+        if (header_valid) begin
+            $display("Dest MAC: %h", dest_mac);
+            $display("Src MAC: %h", src_mac);
+            $display("Eth Type: %h", eth_type);
+        end else begin
+            $display("Header not valid");
+        end
         $finish;
     end
 endmodule
